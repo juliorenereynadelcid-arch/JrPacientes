@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id          String   @id @default(uuid())
+  firstName   String
+  lastName    String
+  email       String   @unique
+  phone       String?
+  enrollmentYear Int
+  graduationYear Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  cases       ClinicalCase[]
+  caseTransfersFrom CaseTransfer[] @relation("TransferFrom")
+  caseTransfersTo   CaseTransfer[] @relation("TransferTo")
+}
+
+model Patient {
+  id          String   @id @default(uuid())
+  firstName   String
+  lastName    String
+  birthDate   DateTime
+  gender      String
+  phone       String?
+  email       String?
+  address     String?
+  medicalHistory String?
+  allergies   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  cases       ClinicalCase[]
+}
+
+model ClinicalCase {
+  id              String   @id @default(uuid())
+  caseNumber      String   @unique
+  tooth           String
+  diagnosis       String
+  treatmentPlan   String
+  status          String   @default("active") // active, follow_up, completed, transferred
+  startDate       DateTime @default(now())
+  endDate         DateTime?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  patientId       String
+  patient         Patient  @relation(fields: [patientId], references: [id])
+
+  studentId       String
+  student         Student  @relation(fields: [studentId], references: [id])
+
+  evolutionNotes  EvolutionNote[]
+  followUps       FollowUp[]
+  transfers       CaseTransfer[]
+  images          CaseImage[]
+}
+
+model EvolutionNote {
+  id          String   @id @default(uuid())
+  date        DateTime @default(now())
+  description String
+  treatment   String?
+  findings    String?
+  nextSteps   String?
+  createdAt   DateTime @default(now())
+
+  caseId      String
+  case        ClinicalCase @relation(fields: [caseId], references: [id])
+
+  images      NoteImage[]
+}
+
+model FollowUp {
+  id            String   @id @default(uuid())
+  scheduledDate DateTime
+  completedDate DateTime?
+  status        String   @default("pending") // pending, completed, missed
+  observations  String?
+  createdAt     DateTime @default(now())
+
+  caseId        String
+  case          ClinicalCase @relation(fields: [caseId], references: [id])
+}
+
+model CaseTransfer {
+  id          String   @id @default(uuid())
+  transferDate DateTime @default(now())
+  reason      String
+  notes       String?
+
+  caseId      String
+  case        ClinicalCase @relation(fields: [caseId], references: [id])
+
+  fromStudentId String
+  fromStudent   Student @relation("TransferFrom", fields: [fromStudentId], references: [id])
+
+  toStudentId   String
+  toStudent     Student @relation("TransferTo", fields: [toStudentId], references: [id])
+}
+
+model CaseImage {
+  id          String   @id @default(uuid())
+  filename    String
+  path        String
+  description String?
+  imageType   String?  // radiograph, photo, etc.
+  uploadedAt  DateTime @default(now())
+
+  caseId      String
+  case        ClinicalCase @relation(fields: [caseId], references: [id])
+}
+
+model NoteImage {
+  id          String   @id @default(uuid())
+  filename    String
+  path        String
+  description String?
+  uploadedAt  DateTime @default(now())
+
+  noteId      String
+  note        EvolutionNote @relation(fields: [noteId], references: [id])
+}
